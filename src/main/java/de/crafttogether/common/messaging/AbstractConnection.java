@@ -101,9 +101,20 @@ public abstract class AbstractConnection extends Thread {
     @Override
     public void run() {
         try {
-            Object inputPacket;
-            while (objInputStream != null && (inputPacket = objInputStream.readObject()) != null)
+            while (objInputStream != null) {
+                Object inputPacket;
+                try {
+                    inputPacket = objInputStream.readObject();
+                } catch (ClassNotFoundException ex) {
+                    // ObjectInputStream reads the whole object before it reports the missing class,
+                    // so one packet this server does not know must not drop the connection.
+                    CTCommons.debug("[MessagingClient]: Ignored packet of unknown class " + ex.getMessage(), false);
+                    continue;
+                }
+                if (inputPacket == null)
+                    break;
                 onPacketReceived((AbstractPacket) inputPacket);
+            }
         }
 
         catch (EOFException ignored) { }

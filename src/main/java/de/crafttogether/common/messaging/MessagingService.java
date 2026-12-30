@@ -21,6 +21,9 @@ public class MessagingService {
     private static MessagingClient messagingClient;
     private static final java.util.Set<Class<?>> pendingPackets =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
+    // Packet classes of other plugins: CTCommons' own class loader cannot see them.
+    private static final java.util.Map<String, Class<?>> registeredPacketClasses =
+            new java.util.concurrent.ConcurrentHashMap<>();
     public MessagingService() {
         if (instance == null) {
             instance = this;
@@ -99,10 +102,15 @@ public class MessagingService {
     }
 
     public static void registerPacket(Class<?> packetClass) {
+        registeredPacketClasses.put(packetClass.getName(), packetClass);
         if (CTCommons.isProxy()) return;
 
         pendingPackets.add(packetClass);
         flushPendingPackets();
+    }
+
+    static Class<?> getRegisteredPacketClass(String className) {
+        return registeredPacketClasses.get(className);
     }
 
     public static void flushPendingPackets() {
